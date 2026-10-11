@@ -1,0 +1,19 @@
+Machine: cloud VM, Intel(R) Xeon(R) Processor @ 2.80GHz, 4 vCPUs (the emulator is single-threaded), Linux 6.18.44-fc-v80
+Compiler: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Command: make bench   (speed = retired instructions / CPU time from clock())
+
+Workload: 300 x SHA-256(4 KiB) in U-mode, PMP active (app_bench)
+== default build (gcc -O2), 3 runs
+tinytee: program exited with code 0 after 122224083 instructions
+tinytee: 2.170 s CPU time, 56.3 million instructions/second
+tinytee: program exited with code 0 after 122224083 instructions
+tinytee: 2.347 s CPU time, 52.1 million instructions/second
+tinytee: program exited with code 0 after 122224083 instructions
+tinytee: 2.564 s CPU time, 47.7 million instructions/second
+== gcc -O3 -flto build, 3 runs
+tinytee: program exited with code 0 after 122224083 instructions
+tinytee: 1.291 s CPU time, 94.7 million instructions/second
+tinytee: program exited with code 0 after 122224083 instructions
+tinytee: 1.278 s CPU time, 95.6 million instructions/second
+tinytee: program exited with code 0 after 122224083 instructions
+tinytee: 1.174 s CPU time, 104.1 million instructions/second

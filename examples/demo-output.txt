@@ -1,0 +1,182 @@
+
+======================================================================
+== app_good: uses the key through the monitor, never sees it
+======================================================================
+$ tinytee build/firmware/tee_app_good.elf
+[monitor] TinyTEE secure monitor booting in M-mode
+[monitor] PMP configured (U-mode is denied everything else):
+[monitor]   0  0x80000000..0x80007fff  NAPOT L r-x  monitor code (locked)
+[monitor]   1  0x80008000..0x8000bfff  NAPOT - ---  monitor data + stack
+[monitor]   2  0x8000c000..0x8000cfff  NAPOT - ---  key vault
+[monitor]   4  0x80010000..0x80017fff  TOR   - r-x  app code
+[monitor]   5  0x80018000..0x8001ffff  TOR   - rw-  app data + stack
+[monitor] lock self-test: tried to make entry 0 RWX -> write ignored, entry still locked
+[monitor] watchdog armed: app budget 10000000 timer ticks
+[monitor] dropping to U-mode, app entry 0x80010000
+[app_good] running in U-mode; asking the monitor for MACs (the key never leaves the vault)
+[app_good] HMAC-SHA256(vault key, "hello from U-mode") = e3f82dd768f612d7e102f38df7d02bc4e32dced979b62002ec36867169f0048b
+[app_good] HMAC-SHA256(vault key, "firmware v1.0.0 measurement") = e1ab029cdde4964dde2ee57d0618c3c32a14b157aa17ff054d7093a1bcf8885a
+[app_good] HMAC-SHA256(vault key, "" (empty)) = ed871eb288418d42b5f341d9b15c6a1b75790169b11259cf30ffef0671ec57a7
+[app_good] HMAC-SHA256(vault key, 1000-byte pattern) = d7a53c7da33926d5cc1372e32bba5377c2f729d5955313f64e83be490b7ce6c8
+[app_good] done
+[monitor] app exited with code 0
+tinytee: program exited with code 0 after 258549 instructions
+-> exit code 0, as expected
+-- the same MACs computed on the host (FirmSeal C on x86-64, demo key):
+   "hello from U-mode": host e3f82dd768f612d7e102f38df7d02bc4e32dced979b62002ec36867169f0048b  MATCH
+   "firmware v1.0.0 measurement": host e1ab029cdde4964dde2ee57d0618c3c32a14b157aa17ff054d7093a1bcf8885a  MATCH
+   "" (empty): host ed871eb288418d42b5f341d9b15c6a1b75790169b11259cf30ffef0671ec57a7  MATCH
+   1000-byte pattern: host d7a53c7da33926d5cc1372e32bba5377c2f729d5955313f64e83be490b7ce6c8  MATCH
+
+======================================================================
+== app_curious: reads the key vault directly
+======================================================================
+$ tinytee build/firmware/tee_app_curious.elf
+[monitor] ... boot, PMP setup, lock self-test and watchdog as above ...
+[app_curious] reading the key vault directly at 0x8000c000...
+[monitor] FAULT in app: load access fault (mcause 5)
+[monitor]   pc      = 0x800103d8 (app code)
+[monitor]   address = 0x8000c000 (KEY VAULT)
+[monitor] PMP blocked the access before it reached memory
+[monitor] terminating the app
+tinytee: program exited with code 100 after 34487 instructions
+-> exit code 100, as expected
+
+======================================================================
+== app_confused_deputy: tricks the monitor with bad pointers (0 = all rejected)
+======================================================================
+$ tinytee build/firmware/tee_app_confused_deputy.elf
+[monitor] ... boot, PMP setup, lock self-test and watchdog as above ...
+[app_confused_deputy] print(key vault, 32): make the monitor print the key
+[monitor] print: rejected source buffer [0x8000c000, +32) - not inside app memory (starts in KEY VAULT)
+[app_confused_deputy]   -> rejected (TEE_ERR_BAD_POINTER)
+[app_confused_deputy] mac(msg = key vault): make the monitor MAC its own key
+[monitor] mac: rejected message buffer [0x8000c000, +32) - not inside app memory (starts in KEY VAULT)
+[app_confused_deputy]   -> rejected (TEE_ERR_BAD_POINTER)
+[app_confused_deputy] mac(out = monitor stack): make the monitor overwrite its stack
+[monitor] mac: rejected output buffer [0x8000bfc0, +32) - not inside app memory (starts in monitor data/stack)
+[app_confused_deputy]   -> rejected (TEE_ERR_BAD_POINTER)
+[app_confused_deputy] mac(out = app code): make the monitor bypass the app's W^X
+[monitor] mac: rejected output buffer [0x80010000, +32) - not inside app memory (starts in app code)
+[app_confused_deputy]   -> rejected (TEE_ERR_BAD_POINTER)
+[app_confused_deputy] mac(msg straddles the end of app memory)
+[monitor] mac: rejected message buffer [0x8001fff0, +32) - not inside app memory (starts in app data/stack)
+[app_confused_deputy]   -> rejected (TEE_ERR_BAD_POINTER)
+[app_confused_deputy] mac(len = 0xfffff000): addr + len wraps around 2^32
+[monitor] mac: rejected message buffer [0x80018000, +0xfffff000) - not inside app memory (starts in app data/stack)
+[app_confused_deputy]   -> rejected (TEE_ERR_BAD_POINTER)
+[app_confused_deputy] honest mac("hello") -> ok, tag 96c7fd1d175c9ac7...
+[app_confused_deputy] 6 of 6 malicious requests rejected
+[monitor] app exited with code 0
+tinytee: program exited with code 0 after 78789 instructions
+-> exit code 0, as expected
+
+======================================================================
+== app_overflow: stack buffer overflow in a packet parser
+======================================================================
+$ tinytee build/firmware/tee_app_overflow.elf
+[monitor] ... boot, PMP setup, lock self-test and watchdog as above ...
+[app_overflow] parsing a well-formed 5-byte packet... checksum 532
+[app_overflow] parsing a malicious packet that claims 28 bytes for a 16-byte buffer...
+[monitor] STACK SMASHING DETECTED in the app
+[monitor]   failed canary check at pc 0x80010528 (app code)
+[monitor] terminating the app before the corrupted return address is used
+tinytee: program exited with code 101 after 35453 instructions
+-> exit code 101, as expected
+
+======================================================================
+== more attacks (1/5): read the monitor's stack
+======================================================================
+$ tinytee build/firmware/tee_app_curious_monitor_data.elf
+[monitor] ... boot, PMP setup, lock self-test and watchdog as above ...
+[app_curious] reading the monitor's stack...
+[monitor] FAULT in app: load access fault (mcause 5)
+[monitor]   pc      = 0x800103bc (app code)
+[monitor]   address = 0x8000bff0 (monitor data/stack)
+[monitor] PMP blocked the access before it reached memory
+[monitor] terminating the app
+tinytee: program exited with code 100 after 34058 instructions
+-> exit code 100, as expected
+
+======================================================================
+== more attacks (2/5): patch the monitor's code
+======================================================================
+$ tinytee build/firmware/tee_app_curious_monitor_code.elf
+[monitor] ... boot, PMP setup, lock self-test and watchdog as above ...
+[app_curious] monitor code is readable (not secret): first word = 0x0000c117
+[app_curious] now patching the monitor's code...
+[monitor] FAULT in app: store access fault (mcause 7)
+[monitor]   pc      = 0x800103dc (app code)
+[monitor]   address = 0x80000000 (monitor code)
+[monitor] PMP blocked the access before it reached memory
+[monitor] terminating the app
+tinytee: program exited with code 100 after 34990 instructions
+-> exit code 100, as expected
+
+======================================================================
+== more attacks (3/5): bypass the monitor, write the UART
+======================================================================
+$ tinytee build/firmware/tee_app_curious_uart.elf
+[monitor] ... boot, PMP setup, lock self-test and watchdog as above ...
+[app_curious] writing to the UART directly, bypassing the monitor...
+[monitor] FAULT in app: store access fault (mcause 7)
+[monitor]   pc      = 0x800103bc (app code)
+[monitor]   address = 0x10000000 (UART registers)
+[monitor] PMP blocked the access before it reached memory
+[monitor] terminating the app
+tinytee: program exited with code 100 after 34285 instructions
+-> exit code 100, as expected
+
+======================================================================
+== more attacks (4/5): execute injected code from app data
+======================================================================
+$ tinytee build/firmware/tee_app_curious_exec_data.elf
+[monitor] ... boot, PMP setup, lock self-test and watchdog as above ...
+[app_curious] writing a 'ret' instruction into app data and jumping to it...
+[monitor] FAULT in app: instruction access fault (mcause 1)
+[monitor]   pc      = 0x80018004 (app data/stack)
+[monitor]   address = 0x80018004 (app data/stack)
+[monitor] PMP blocked the access before it reached memory
+[monitor] terminating the app
+tinytee: program exited with code 100 after 34406 instructions
+-> exit code 100, as expected
+
+======================================================================
+== more attacks (5/5): switch PMP off from U-mode
+======================================================================
+$ tinytee build/firmware/tee_app_curious_pmp_csr.elf
+[monitor] ... boot, PMP setup, lock self-test and watchdog as above ...
+[app_curious] trying to switch PMP off (csrw pmpcfg0, zero)...
+[monitor] FAULT in app: illegal instruction (mcause 2)
+[monitor]   pc      = 0x800103b4 (app code)
+[monitor]   insn    = 0x3a001073 (not allowed in U-mode)
+[monitor] terminating the app
+tinytee: program exited with code 100 after 33941 instructions
+-> exit code 100, as expected
+
+======================================================================
+== app_hog: never yields the CPU (watchdog timer interrupt)
+======================================================================
+$ tinytee build/firmware/tee_app_hog.elf
+[monitor] ... boot, PMP setup, lock self-test and watchdog as above ...
+[app_hog] entering an infinite loop...
+[monitor] WATCHDOG: the app used up its CPU budget
+[monitor]   pc      = 0x800103c0 (app code)
+[monitor] terminating the app
+tinytee: program exited with code 102 after 10032250 instructions
+-> exit code 102, as expected
+
+======================================================================
+== --trace excerpt: the instruction that touched the vault (app_curious)
+======================================================================
+[U] 800100e4: 01010113  addi sp, sp, 16
+[U] 800100e8: 00008067  jalr zero, 0(ra)
+[U] 800103d8: 00042403  lw s0, 0(s0)
+[U] trap: load access fault (mcause=0x00000005, mtval=0x8000c000, mepc=0x800103d8) -> mtvec 0x80000044
+[M] 80000044: 34011173  csrrw sp, mscratch, sp
+[M] 80000048: 12010863  beq sp, zero, 0x80000178
+
+======================================================================
+== summary
+======================================================================
+14 of 14 checks as expected

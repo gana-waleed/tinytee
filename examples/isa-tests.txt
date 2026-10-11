@@ -1,0 +1,81 @@
+riscv-tests results for tinytee
+riscv-tests commit: bcffa2b3188b040c611f90dc0b6e422f54775a09
+riscv-test-env commit: 6de71edb142be36319e380ce782c3d1830c65d68
+toolchain: Ubuntu clang version 18.1.3 (1ubuntu1)
+flags: clang --target=riscv32-unknown-elf -march=rv32im_zicsr_zifencei -mabi=ilp32 -nostdlib -mno-relax -Dtcontrol=0x7a5 (see tools/isa/run-isa-tests.sh)
+
+rv32ui-p-simple              PASS
+rv32ui-p-add                 PASS
+rv32ui-p-addi                PASS
+rv32ui-p-and                 PASS
+rv32ui-p-andi                PASS
+rv32ui-p-auipc               PASS
+rv32ui-p-beq                 PASS
+rv32ui-p-bge                 PASS
+rv32ui-p-bgeu                PASS
+rv32ui-p-blt                 PASS
+rv32ui-p-bltu                PASS
+rv32ui-p-bne                 PASS
+rv32ui-p-fence_i             PASS
+rv32ui-p-jal                 PASS
+rv32ui-p-jalr                PASS
+rv32ui-p-lb                  PASS
+rv32ui-p-lbu                 PASS
+rv32ui-p-lh                  PASS
+rv32ui-p-lhu                 PASS
+rv32ui-p-lw                  PASS
+rv32ui-p-ld_st               PASS
+rv32ui-p-lui                 PASS
+rv32ui-p-ma_data             FAIL (tohost code 668) - expected, see XFAIL note
+rv32ui-p-or                  PASS
+rv32ui-p-ori                 PASS
+rv32ui-p-sb                  PASS
+rv32ui-p-sh                  PASS
+rv32ui-p-sw                  PASS
+rv32ui-p-st_ld               PASS
+rv32ui-p-sll                 PASS
+rv32ui-p-slli                PASS
+rv32ui-p-slt                 PASS
+rv32ui-p-slti                PASS
+rv32ui-p-sltiu               PASS
+rv32ui-p-sltu                PASS
+rv32ui-p-sra                 PASS
+rv32ui-p-srai                PASS
+rv32ui-p-srl                 PASS
+rv32ui-p-srli                PASS
+rv32ui-p-sub                 PASS
+rv32ui-p-xor                 PASS
+rv32ui-p-xori                PASS
+rv32um-p-div                 PASS
+rv32um-p-divu                PASS
+rv32um-p-mul                 PASS
+rv32um-p-mulh                PASS
+rv32um-p-mulhsu              PASS
+rv32um-p-mulhu               PASS
+rv32um-p-rem                 PASS
+rv32um-p-remu                PASS
+rv32mi-p-breakpoint          PASS
+rv32mi-p-csr                 PASS
+rv32mi-p-mcsr                PASS
+rv32mi-p-illegal             PASS
+rv32mi-p-ma_fetch            PASS
+rv32mi-p-ma_addr             PASS
+rv32mi-p-scall               PASS
+rv32mi-p-sbreak              PASS
+rv32mi-p-shamt               PASS
+rv32mi-p-lw-misaligned       PASS
+rv32mi-p-lh-misaligned       PASS
+rv32mi-p-sh-misaligned       PASS
+rv32mi-p-sw-misaligned       PASS
+rv32mi-p-zicntr              PASS
+rv32mi-p-instret_overflow    PASS
+rv32mi-p-pmpaddr             PASS
+
+TOTAL: 65 passed, 1 expected failure(s), 0 unexpected failure(s), 66 run
+
+XFAIL note: rv32ui-p-ma_data requires hardware support for
+misaligned loads/stores. The RISC-V spec allows either supporting
+them or raising address-misaligned exceptions; tinytee raises the
+exceptions by design (rv32mi-p-*-misaligned and ma_addr test that).
+The test therefore stops at its first misaligned access with an
+unexpected trap (tohost code 668 = (1 | 1337) >> 1).
