@@ -1,5 +1,9 @@
 # TinyTEE
 
+[![CI](https://github.com/gana-waleed/tinytee/actions/workflows/ci.yml/badge.svg)](https://github.com/gana-waleed/tinytee/actions/workflows/ci.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-063a78) [![Portfolio](https://img.shields.io/badge/portfolio-gana--waleed.vercel.app-0c4486)](https://gana-waleed.vercel.app) [![More projects](https://img.shields.io/badge/more%20projects-%40gana--waleed-04305f)](https://github.com/gana-waleed)
+
+> Builds against [FirmSeal](https://github.com/gana-waleed/firmseal), another of my projects: clone it next to this repository (the Makefile looks in `../`).
+
 **A RISC-V (RV32IM + Zicsr) emulator written from scratch in portable C99, with Machine and User privilege modes and spec-accurate Physical Memory Protection (PMP), running a tiny trusted execution environment: a secure monitor that keeps a device key in a PMP-protected vault and lets untrusted apps use the key, but never read it.**
 
 This is the computer-architecture + embedded-security part of my portfolio, *cybersecurity + embedded systems: securing systems from the transistor to the browser*. It is purely defensive.
@@ -25,7 +29,7 @@ On RISC-V microcontrollers the hardware feature that makes this possible is **PM
   - CLI with `--trace` (pc, compact disassembly, privilege mode, trap events) and `--max-insns N`.
 - **ISA conformance**: the official **riscv-tests** (`rv32ui-p`, `rv32um-p`, `rv32mi-p`) are cloned, built with clang + ld.lld and run through the `tohost` convention: **65 of 66 pass**; the one failure is by design ([details](#isa-conformance-official-riscv-tests)).
 - **TEE firmware** (`firmware/`, clang for `rv32im_zicsr` + ld.lld + linker scripts)
-  - **Secure monitor** (M-mode): programs PMP with a **locked** entry for its own code, protects its data and the key vault, proves the lock with a self-test, arms a watchdog, and drops to U-mode. Services via `ecall`: `print`, `exit`, `mac` (= **HMAC-SHA256 with the vault key**, using [FirmSeal](../firmseal)'s from-scratch crypto compiled for RV32, read-only reuse). Every app pointer is validated.
+  - **Secure monitor** (M-mode): programs PMP with a **locked** entry for its own code, protects its data and the key vault, proves the lock with a self-test, arms a watchdog, and drops to U-mode. Services via `ecall`: `print`, `exit`, `mac` (= **HMAC-SHA256 with the vault key**, using [FirmSeal](https://github.com/gana-waleed/firmseal)'s from-scratch crypto compiled for RV32, read-only reuse). Every app pointer is validated.
   - **Apps** (U-mode): `app_good`, `app_curious` (6 variants of forbidden accesses), `app_confused_deputy`, `app_overflow` (`-fstack-protector-strong`), `app_hog` (watchdog).
 - **Tests**: 57 unit/end-to-end tests with 524 checks, all also clean under AddressSanitizer + UBSan.
 

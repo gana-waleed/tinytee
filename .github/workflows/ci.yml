@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: emulator + firmware
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: tinytee
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: tinytee
+      - uses: actions/checkout@v4
+        with:
+          repository: gana-waleed/firmseal
+          path: firmseal
+      - run: sudo apt-get update && sudo apt-get install -y clang lld llvm
+      - run: make test
+      - run: make demo
