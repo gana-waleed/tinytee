@@ -12,6 +12,10 @@ This is the computer-architecture + embedded-security part of my portfolio, *cyb
 
 ---
 
+<!-- demo:start -->
+<p align="center"><img src="docs/demo.svg" width="100%" alt="TinyTEE demo: Two attacks on the key vault, both stopped by the monitor. Animated replay of the real console output in examples/demo-output.txt."></p>
+<!-- demo:end -->
+
 ## Why isolation matters on microcontrollers
 
 A typical IoT device runs one firmware image in which every line of code can read every byte of memory: the Wi-Fi stack, the JSON parser, the OTA client and the device's secret key all share one address space. That means **one memory-safety bug anywhere is a key-extraction bug everywhere**. An attacker who finds a buffer overflow in a packet parser can read the key that authenticates the device to its cloud, clone it, or sign malicious firmware with it.
@@ -253,4 +257,4 @@ Further reading: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md) and [docs/THREAT-M
 
 ## Author and license
 
-Gana Waleed, Computer Engineering, Egyptian Chinese University (class of 2027). MIT License, see [LICENSE](LICENSE).
+Gana Waleed, Software Engineering, Egyptian Chinese University (class of 2027). MIT License, see [LICENSE](LICENSE).
